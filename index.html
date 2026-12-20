@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Penguin Sled — PC Prototype</title>
+<style>
+:root{--blue:#246caa;--deep:#163e67;--ice:#dff7ff;--gold:#ffc63d}
+*{box-sizing:border-box} body{margin:0;background:#102b48;color:white;font-family:Arial,sans-serif;overflow:hidden}
+#game{display:block;width:100vw;height:100vh;background:#b8e9fa;cursor:crosshair}
+.panel{position:absolute;background:linear-gradient(145deg,#347eb7ee,#16456fee);border:3px solid #a9e5ff;border-radius:17px;box-shadow:0 7px 0 #0c2c4c,0 12px 25px #0018; padding:14px}
+#hud{top:12px;left:12px;display:flex;gap:10px;align-items:center;font-weight:bold;font-size:19px}
+.pill{background:#142d4c;border:2px solid #9edfff;border-radius:12px;padding:8px 12px}
+#menu{top:50%;left:50%;transform:translate(-50%,-50%);width:min(470px,90vw);text-align:center}
+h1{margin:2px 0 8px;font-size:38px;text-shadow:0 4px #153958;letter-spacing:2px}
+.sub{opacity:.9;margin-bottom:15px}
+button{border:0;border-radius:12px;padding:11px 16px;font-size:16px;font-weight:900;color:white;background:linear-gradient(#ffdf59,#e78c19);box-shadow:0 4px #925313;cursor:pointer;margin:5px}
+button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.blue{background:linear-gradient(#6ddaff,#1685c5);box-shadow:0 4px #07517e}
+.red{background:linear-gradient(#ff7777,#d52d46);box-shadow:0 4px #811b2b}
+#upgrades{left:12px;bottom:12px;width:300px}
+#upgrades h2,#mapPanel h2,#cheats h2{margin:0 0 8px;font-size:21px}
+.up{display:flex;justify-content:space-between;align-items:center;background:#ffffff20;border-radius:10px;padding:7px;margin:6px 0}
+#mapPanel{right:12px;bottom:12px;width:235px}
+#cheats{right:12px;top:12px;width:225px;display:none}
+#cheats label{display:block;margin:9px 0;font-size:14px}
+#help{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#0b2949cc;padding:9px 14px;border-radius:12px;font-size:14px;text-align:center}
+#toast{position:absolute;top:75px;left:50%;transform:translateX(-50%);background:#102b48dd;border:2px solid #b6eaff;border-radius:12px;padding:10px 16px;display:none}
+@media(max-width:700px){
+ body{overflow:hidden;touch-action:none}
+ #hud{top:7px;left:7px;gap:5px;padding:7px;font-size:14px}
+ .pill{padding:6px 8px}
+ #menu{width:calc(100vw - 28px);top:46%;padding:12px}
+ #menu h1{font-size:29px}
+ #menu .sub{font-size:12px}
+ #menu button{font-size:14px;padding:10px 12px}
+ #upgrades{left:7px;right:7px;bottom:7px;width:auto;padding:7px;display:flex;gap:5px;align-items:center}
+ #upgrades h2{display:none}
+ #upgrades .up{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;margin:0;padding:5px;font-size:10px;text-align:center}
+ #upgrades .up button{font-size:10px;padding:6px 5px;margin:0}
+ #mapPanel{right:7px;top:57px;bottom:auto;width:auto;max-width:145px;padding:8px;font-size:11px}
+ #mapPanel h2{font-size:14px}
+ #mapPanel button{font-size:10px;padding:6px;margin:2px 0}
+ #cheats{right:7px;top:57px;width:190px;padding:10px;z-index:5}
+ #help{display:block;bottom:104px;left:50%;width:max-content;max-width:90vw;font-size:11px;padding:6px 9px} #jumpBtn{display:block}
+ #toast{top:100px;font-size:13px;max-width:85vw;text-align:center}
+}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud" class="panel">
+ <span class="pill">🪙 <b id="coins">120</b></span>
+ <span class="pill">💎 <b id="gems">3</b></span>
+ <span class="pill">🏆 Ур. <b id="level">1</b></span>
+</div>
+<div id="menu" class="panel">
+ <h1>🐧 PENGUIN SLED</h1>
+ <div class="sub">Зимнее приключение · прототип для Windows</div>
+ <div style="font-size:72px;margin:4px">🐧</div>
+ <button id="play" style="font-size:21px;padding:13px 36px">▶ ИГРАТЬ</button>
+ <button class="blue" id="openCheats">⚙ ЧИТ-МЕНЮ</button>
+ <div class="sub" style="margin:12px 0 0">Управление мышью: веди курсор влево/вправо</div>
+</div>
+<div id="upgrades" class="panel">
+ <h2>🛠 Прокачка</h2>
+ <div class="up"><span>🛷 Ледянка · ур. <b id="sledLv">1</b></span><button class="blue" id="sledUp">🪙 <span id="sledCost">50</span></button></div>
+ <div class="up"><span>🪃 Рогатка · ур. <b id="slingshotLv">1</b></span><button class="blue" id="shotUp">🪙 <span id="shotCost">60</span></button></div>
+ <div class="up"><span>💰 Доход · ур. <b id="incomeLv">1</b></span><button class="blue" id="incomeUp">🪙 <span id="incomeCost">75</span></button></div>
+</div>
+<div id="mapPanel" class="panel">
+ <h2>🗺 Карты</h2>
+ <div id="mapName">❄️ Ледяной лес</div>
+ <button class="blue" id="mapNext">Сменить карту →</button>
+ <div style="font-size:12px;opacity:.8">Карты меняют окружение и цвет трассы</div>
+</div>
+<div id="cheats" class="panel">
+ <h2>🧪 Чит-меню</h2>
+ <label><input type="checkbox" id="infinite"> Бесконечные монеты</label>
+ <label><input type="checkbox" id="slow"> Замедлить игру</label>
+ <label><input type="checkbox" id="magnet"> Магнит монет</label>
+ <button class="blue" id="bonus">+1000 монет</button>
+ <button class="red" id="closeCheats">Закрыть</button>
+</div>
+<button id="jumpBtn" class="blue" style="position:absolute;right:14px;bottom:112px;border-radius:50%;width:64px;height:64px;font-size:12px;display:none">ПРЫЖОК</button>
+<div id="help">Веди пальцем влево/вправо · касание — рывок · кнопка «Прыжок»</div>
+<div id="toast"></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
+function resize(){W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+const $=id=>document.getElementById(id);
+let coins=120,gems=3,level=1,sledLv=1,shotLv=1,incomeLv=1,map=0,running=false,over=false;
+let x=0,dist=0,speed=5,score=0,jump=0,obstacles=[],coinDrops=[],lastSpawn=0,mouseX=W/2;
+const maps=[{name:'❄️ Ледяной лес',sky:'#b8e9fa',ground:'#eafaff',tree:'#23884b',track:'#9ed8eb'},
+{name:'🌸 Сакура',sky:'#f7d4e6',ground:'#fff0f5',tree:'#e88bb4',track:'#f0c5df'},
+{name:'🌋 Вулканический лёд',sky:'#efaa82',ground:'#d6ecf2',tree:'#8c5b52',track:'#9fc4d1'},
+{name:'🌌 Северное сияние',sky:'#142a5a',ground:'#c6e5ef',tree:'#176b62',track:'#7bc4d4'}];
+function ui(){ $('coins').textContent=Math.floor(coins);$('gems').textContent=gems;$('level').textContent=level;
+$('sledLv').textContent=sledLv;$('slingshotLv').textContent=shotLv;$('incomeLv').textContent=incomeLv;
+$('sledCost').textContent=50*sledLv;$('shotCost').textContent=60*shotLv;$('incomeCost').textContent=75*incomeLv;$('mapName').textContent=maps[map].name;}
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',1700)}
+function upgrade(key){let cost=(key==='sled'?50*sledLv:key==='shot'?60*shotLv:75*incomeLv);if(coins<cost){toast('Не хватает монет!');return}coins-=cost;if(key==='sled')sledLv++;if(key==='shot')shotLv++;if(key==='income')incomeLv++;ui();toast('Прокачка улучшена!')}
+$('sledUp').onclick=()=>upgrade('sled');$('shotUp').onclick=()=>upgrade('shot');$('incomeUp').onclick=()=>upgrade('income');
+$('mapNext').onclick=()=>{map=(map+1)%maps.length;ui();toast('Карта: '+maps[map].name)};
+$('openCheats').onclick=()=>$('cheats').style.display='block';$('closeCheats').onclick=()=>$('cheats').style.display='none';
+$('bonus').onclick=()=>{coins+=1000;ui();toast('+1000 монет')};
+$('jumpBtn').onclick=()=>{if(running&&jump<=0)jump=55};\n$('play').onclick=()=>{running=true;over=false;dist=0;score=0;obstacles=[];coinDrops=[];x=0;$('menu').style.display='none';toast('Поехали!')};
+canvas.addEventListener('mousemove',e=>mouseX=e.clientX);
+canvas.addEventListener('touchstart',e=>{e.preventDefault();if(running){mouseX=e.touches[0].clientX;speedBoost=35}}, {passive:false});
+canvas.addEventListener('touchmove',e=>{e.preventDefault();mouseX=e.touches[0].clientX}, {passive:false});
+canvas.addEventListener('touchend',e=>{e.preventDefault()}, {passive:false});
+canvas.addEventListener('mousedown',()=>{if(running)speedBoost=35});
+let speedBoost=0;
+addEventListener('keydown',e=>{if(e.code==='Escape'){running=false;$('menu').style.display='block'}if(e.code==='Space'&&running&&jump<=0)jump=55});
+function poly(points,fill){ctx.fillStyle=fill;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill()}
+function draw(){
+ const m=maps[map];ctx.clearRect(0,0,W,H);ctx.fillStyle=m.sky;ctx.fillRect(0,0,W,H);
+ // distant hills
+ poly([[0,H*.48],[W*.16,H*.28],[W*.3,H*.46],[W*.52,H*.2],[W*.72,H*.45],[W*.9,H*.25],[W,H*.42],[W,H],[0,H]],map===3?'#244878':'#c5d8d7');
+ ctx.fillStyle=m.ground;ctx.fillRect(0,H*.48,W,H*.52);
+ // trees
+ for(let i=0;i<10;i++){let tx=(i*173-(dist*.25)%173);if(tx<-80)tx+=W+160;let ty=H*(.38+(i%3)*.035);ctx.fillStyle='#76543d';ctx.fillRect(tx-5,ty,10,80);poly([[tx,ty-90],[tx-42,ty-10],[tx+42,ty-10]],m.tree);poly([[tx,ty-55],[tx-34,ty+8],[tx+34,ty+8]],m.tree)}
+ // perspective track
+ poly([[W*.42,H*.45],[W*.58,H*.45],[W*.91,H],[W*.09,H]],m.track);
+ ctx.strokeStyle='#ffffffaa';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(W*.42,H*.45);ctx.lineTo(W*.09,H);ctx.moveTo(W*.58,H*.45);ctx.lineTo(W*.91,H);ctx.stroke();
+ // lane dashes
+ ctx.strokeStyle='#ffffff88';ctx.lineWidth=3;for(let i=0;i<9;i++){let yy=H*.5+((i*95+dist*1.7)%(H*.5));let f=(yy-H*.45)/(H*.55);ctx.beginPath();ctx.moveTo(W/2-4*f,yy);ctx.lineTo(W/2+4*f,yy);ctx.stroke()}
+ // objects
+ obstacles.forEach(o=>{let yy=o.y;let scale=.35+yy/H;let xx=W/2+o.lane*W*.27*scale;ctx.font=`${38*scale}px Arial`;ctx.textAlign='center';ctx.fillText(o.type==='rock'?'🪨':'🌲',xx,yy)});
+ coinDrops.forEach(c=>{let scale=.35+c.y/H;ctx.font=`${28*scale}px Arial`;ctx.textAlign='center';ctx.fillText('🪙',W/2+c.lane*W*.27*scale,c.y)});
+ // sled + penguin
+ let px=W/2+x*W*.29, py=H*.79-jump;ctx.save();ctx.translate(px,py);ctx.rotate(x*.08);
+ ctx.font='78px Arial';ctx.textAlign='center';ctx.fillText('🛷',0,38);ctx.font='58px Arial';ctx.fillText('🐧',0,-13);ctx.restore();
+ ctx.fillStyle='#ffffff';ctx.font='bold 18px Arial';ctx.textAlign='left';ctx.fillText('Дистанция: '+Math.floor(dist/10)+' м',18,H*.18);
+ if(!running){ctx.fillStyle='#143b5c55';ctx.fillRect(0,0,W,H)}
+}
+function loop(t){if(running){let slow=$('slow').checked?.48:1;let v=(4+sledLv*.28+(speedBoost>0?3:0))*slow;dist+=v;score+=v*.06;speedBoost=Math.max(0,speedBoost-1);
+ x+=(Math.max(-1,Math.min(1,(mouseX-W/2)/(W*.34)))-x)*.09;
+ if(t-lastSpawn>850/slow){lastSpawn=t;let lane=[-1,0,1][Math.floor(Math.random()*3)];(Math.random()<.55?obstacles:coinDrops).push({lane,y:H*.48,type:Math.random()<.5?'rock':'tree'})}
+ obstacles.forEach(o=>o.y+=v*2.5);coinDrops.forEach(c=>c.y+=v*2.5);
+ let px=W/2+x*W*.29;
+ obstacles=obstacles.filter(o=>{if(o.y>H*.76&&o.y<H*.88&&Math.abs(px-(W/2+o.lane*W*.27))<55&&jump<20){running=false;$('menu').style.display='block';$('menu').querySelector('h1').textContent='ОЙ! 🐧';$('menu').querySelector('.sub').textContent='Заезд завершён · нажми Играть ещё раз';toast('Столкновение! Попробуй ещё раз');return false}return o.y<H+60});
+ coinDrops=coinDrops.filter(c=>{if(c.y>H*.75&&c.y<H*.9&&(Math.abs(x-c.lane*.9)<.5||$('magnet').checked)){coins+=1+incomeLv;ui();return false}return c.y<H+40});
+ if(dist>level*850){level++;coins+=100*incomeLv;ui();toast('Новый уровень! +монеты')}
+ }
+ draw();requestAnimationFrame(loop)}
+ui();requestAnimationFrame(loop);
+</script>
+</body></html>
